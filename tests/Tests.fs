@@ -2313,12 +2313,13 @@ let private assertGolden (name: string) (argv: string[]) : unit =
 /// пользователя Windows — в golden он заменяется на плейсхолдер <tmpcsv>.
 /// Иначе эталоны недетерминированны между машинами.
 let private assertGoldenNormPath (name: string) (argv: string[]) : unit =
+    // Точный путь temp-каталога CSV-тестов (он же в JSON-выводе, где
+    // обратные слэши задвоены) заменяется плейсхолдером <tmpcsv>.
+    let csvDir = IO.Path.Combine(IO.Path.GetTempPath(), "datalog_csv_tests")
     let norm (s: string) =
         let s =
-            Text.RegularExpressions.Regex.Replace(
-                s,
-                @"(?:[A-Za-z]:\\|/)[^""]*?datalog_csv_tests",
-                "<tmpcsv>")
+            s.Replace(csvDir, "<tmpcsv>")
+             .Replace(csvDir.Replace(@"\", @"\\"), "<tmpcsv>")
         // Разделитель после плейсхолдера: '\\' (Windows, в JSON — двойной),
         // '/' (Linux) — приводим к '/', чтобы эталон не зависел от платформы.
         Text.RegularExpressions.Regex.Replace(s, @"<tmpcsv>[\\/]+", "<tmpcsv>/")
