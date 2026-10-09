@@ -1,0 +1,4 @@
+Ответы:
+  path(a, b)  [Y = b]
+  path(a, c)  [Y = c]
+  path(a, d)  [Y = d]

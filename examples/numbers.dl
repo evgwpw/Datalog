@@ -1,0 +1,21 @@
+% examples/numbers.dl
+% Числа, строки, сравнения =/!= и отрицание.
+%
+% Запуск:   datalog run examples/numbers.dl
+% Запрос:   datalog ask examples/numbers.dl "?- adult(X)."
+
+% Целые числа (в т.ч. отрицательные) и строки в кавычках.
+age(alice, 30).
+age(bob, 17).
+age(carol, -2).        % шутка: карол ещё не родилась
+name(alice, "Alice").
+name(bob, "Bob").
+name(carol, "Carol").
+
+% Сравнения: = и != на любых термах, < > <= >= — только на числах.
+adult(X) :- age(X, N), N >= 18.
+minor(X) :- age(X, N), N < 18.
+same_name_age(X, Y) :- name(X, N1), name(Y, N2), age(X, A), age(Y, A), X != Y.
+
+% Шаблон с анонимной переменной: _ = «какое-угодно значение».
+named(X) :- name(X, _).

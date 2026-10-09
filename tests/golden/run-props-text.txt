@@ -1,0 +1,6 @@
+Факты:
+  debug
+  flagcount(1)
+  rain
+  stayhome
+  weekend

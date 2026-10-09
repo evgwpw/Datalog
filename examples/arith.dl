@@ -1,0 +1,30 @@
+% arith.dl — арифметика в теле правил (Z = X op Y, assignment-семантика)
+% Операнды обязаны быть связаны ранее (safety); результат связывается.
+% mod 0 и переполнение int64 делают литерал ложным (fail-closed).
+
+nums(x, 7).
+nums(y, 3).
+
+% Сложение: сумма всех пар значений nums
+sum2(A, B, S) :- nums(_, A), nums(_, B), S = A + B.
+
+% Вычитание: разность конкретных значений
+diff(A, B, D) :- nums(x, A), nums(y, B), D = A - B.
+
+% Умножение: утроенное значение x
+prod(P) :- nums(x, A), P = A * 3.
+
+% Остаток от деления: 7 mod 4 = 3
+remd(R) :- nums(x, A), R = A mod 4.
+
+% Чётность через mod и фильтр-сверку результата-числа
+even(N) :- nums(_, N), R = N mod 2, R = 0.
+
+% Цепочка арифметик: результат первой — операнд второй
+chain(C) :- nums(x, A), B = A + 10, C = B * 2.   % (7+10)*2 = 34
+
+% Попробуйте:
+%   datalog run examples/arith.dl
+%   datalog ask examples/arith.dl "?- sum2(A, B, S), S > 9."
+%   datalog ask examples/arith.dl "?- chain(C)."
+%   datalog explain examples/arith.dl "prod(21)."

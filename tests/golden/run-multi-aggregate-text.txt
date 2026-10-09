@@ -1,0 +1,7 @@
+Факты:
+  emp(hr, alice, 100)
+  emp(hr, bob, 120)
+  emp(it, carol, 200)
+  emp(it, dave, 250)
+  stat(hr, 2, 220)
+  stat(it, 2, 450)

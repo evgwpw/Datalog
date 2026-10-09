@@ -1,0 +1,3 @@
+inactive_count(1) :- count(inactive(X), 1).
+  % <tmpfile>:8
+  count(inactive(X)) = 1

@@ -1,0 +1,2 @@
+Ошибка (csv): @csv edge from "data.csv": строка 1: header из 3 колонок, а ожидалось 2 (арность edge/2)
+[exit 2]

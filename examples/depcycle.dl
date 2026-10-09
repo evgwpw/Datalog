@@ -1,0 +1,41 @@
+% ============================================================
+%  Детект циклов зависимостей модулей.
+%  imports(A, B) = "модуль A импортирует модуль B" (из AST/сборки).
+%  Цикл: модуль транзитивно зависит от самого себя.
+%  Разбор и запуск: docs/code-analysis-examples.md
+% ============================================================
+
+% --- Домен модулей ---
+module(app).   module(ui).      module(api).    module(auth).
+module(db).    module(utils).   module(log).    module(config).
+module(models).module(cache).   module(session).module(store).
+
+% --- Граф импортов (ацикличный костяк) ---
+imports(app, ui).
+imports(app, api).
+imports(ui, utils).
+imports(api, auth).
+imports(api, cache).
+imports(auth, db).
+imports(db, utils).
+imports(utils, log).
+imports(log, config).
+imports(models, db).
+
+% --- ДВА внедрённых цикла ---
+imports(db, models).      % цикл {db, models}          (2 узла)
+imports(cache, session).  % цикл {cache, session, store} (3 узла)
+imports(session, store).
+imports(store, cache).
+
+% --- Правила анализа ---
+depends(A, B) :- imports(A, B).                       % прямая зависимость
+depends(A, C) :- depends(A, B), imports(B, C).        % транзитивно
+inCycle(M)    :- depends(M, M).                       % зависит от себя = в цикле
+cyclicPair(A, B) :- depends(A, B), depends(B, A), A != B.  % взаимная зависимость
+
+% Попробуйте:
+%   datalog ask     examples/depcycle.dl "?- inCycle(M)."
+%   datalog ask     examples/depcycle.dl "?- cyclicPair(A, B)."
+%   datalog explain examples/depcycle.dl "inCycle(db)."    % трасса цикла db->models->db
+%   datalog explain examples/depcycle.dl "inCycle(app)."   % why-not: почему НЕ в цикле

@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "total(60)",
+      "bindings": {
+        "S": 60
+      }
+    }
+  ]
+}

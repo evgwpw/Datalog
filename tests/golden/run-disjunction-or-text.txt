@@ -1,0 +1,13 @@
+Факты:
+  frFamily("node1")
+  frFamily("node2")
+  frFamily("node3")
+  frFamily("node4")
+  typeOf("node1", "F-FR")
+  typeOf("node2", "F-SFR")
+  typeOf("node3", "F-LDM")
+  typeOf("node4", "F-INT")
+  typeOf("node5", "U-US")
+  typeOf("node6", "U-UC")
+  urFamily("node5")
+  urFamily("node6")

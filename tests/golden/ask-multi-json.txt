@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "reach(a, b)",
+      "bindings": {
+        "X": "b"
+      }
+    },
+    {
+      "atom": "reach(a, c)",
+      "bindings": {
+        "X": "c"
+      }
+    },
+    {
+      "atom": "reach(a, d)",
+      "bindings": {
+        "X": "d"
+      }
+    },
+    {
+      "atom": "reach(a, e)",
+      "bindings": {
+        "X": "e"
+      }
+    }
+  ]
+}

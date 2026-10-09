@@ -1,0 +1,13 @@
+% Пример программы для RQ-5: объяснение с отрицаниями и агрегатами
+
+% База с данными
+person(alice).
+person(bob).
+person(charlie).
+
+active(alice).
+active(bob).
+
+% Правило с отрицанием и агрегатом
+inactive(X) :- person(X), not active(X).
+inactive_count(N) :- count(inactive(X), N).

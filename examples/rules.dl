@@ -1,0 +1,11 @@
+﻿% Правила с числами, строками, отрицанием и сравнениями
+node(a). node(b). node(c).
+edge(a, b). edge(b, c).
+age(a, 10). age(b, 20). age(c, 30).
+label(a, "node A").
+reach(X, Y) :- edge(X, Y).
+reach(X, Z) :- reach(X, Y), edge(Y, Z).
+isolated(X) :- node(X), not linked(X).
+linked(X) :- edge(X, _).
+linked(X) :- edge(_, X).
+sameAge(X, Y) :- age(X, N), age(Y, N), X != Y.

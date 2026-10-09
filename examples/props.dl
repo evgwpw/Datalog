@@ -1,0 +1,27 @@
+% ============================================================
+%  0-арные (пропозициональные) предикаты: флаги без аргументов.
+%  `flag.` — факт-флаг; `go :- flag, rain.` — тело из атомов.
+%  Скобочная форма `flag()` эквивалентна `flag`.
+% ============================================================
+
+% --- Флаги состояния (факты арности 0) ---
+debug.        % режим отладки включён
+rain.         % идёт дождь
+weekend.      % выходной день
+
+% --- Правила над флагами ---
+stayhome :- rain.                      % дома: дождь (истинно)
+umbrella :- rain.                      % зонт нужен (истинно — для explain)
+golf     :- weekend, not rain.         % гольф: выходной И сухо (ложно: дождь)
+deploy   :- not debug, not weekend.    % деплой: будни И не отладка (ложно)
+combo    :- stayhome, not golf.        % цепочка флагов: дождь и без гольфа
+
+% --- Агрегат по 0-арному шаблону ---
+flagcount(N) :- count(stayhome, N).
+
+% Попробуйте:
+%   datalog run     examples/props.dl
+%   datalog ask     examples/props.dl "?- combo."
+%   datalog ask     examples/props.dl "?- deploy."
+%   datalog explain examples/props.dl "umbrella."   % дерево вывода
+%   datalog explain examples/props.dl "golf."       % «why not»: стоп на not rain

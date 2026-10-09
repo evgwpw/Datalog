@@ -1,0 +1,17 @@
+% Примеры дизъюнкции в теле правила
+
+% Пример 1: Дизъюнкция с ключевым словом 'or'
+% frFamily(X) эквивалентна четырём правилам
+frFamily(X) :- typeOf(X, "F-FR") or typeOf(X, "F-SFR") or typeOf(X, "F-LDM") or typeOf(X, "F-INT").
+
+% Пример 2: Дизъюнкция с символом ';'
+% urFamily(X) — то же самое со точкой с запятой
+urFamily(X) :- typeOf(X, "U-US") ; typeOf(X, "U-UC") ; typeOf(X, "U-AC") ; typeOf(X, "U-UX").
+
+% Факты для тестирования
+typeOf("node1", "F-FR").
+typeOf("node2", "F-SFR").
+typeOf("node3", "F-LDM").
+typeOf("node4", "F-INT").
+typeOf("node5", "U-US").
+typeOf("node6", "U-UC").

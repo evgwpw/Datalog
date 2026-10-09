@@ -1,0 +1,42 @@
+% log_analysis.dl — анализ Serilog JSON-логов сервиса через CSV-факты.
+% Конвертер: tools/logs-to-dl.ps1 (JSON-lines -> 4 CSV; timestamp -> epoch-секунды).
+%   powershell -File tools/logs-to-dl.ps1 -LogDir <каталог логов> -OutDir examples/logs
+% Запуск:   dotnet run --project src -- run examples/log_analysis.dl
+
+@csv log_event from "logs/log_event.csv" header.     % ts, level, source
+@csv http_call from "logs/http_call.csv" header.     % ts, method, host, status, ms
+@csv sql_cmd from "logs/sql_cmd.csv" header.         % ts, proc, elapsed_ms, thread
+@csv queue_alert from "logs/queue_alert.csv" header. % ts, queue, host, reason, last_processed
+
+% --- 1. Медленные HTTP-вызовы внешних сервисов ---
+slow_http(T, Host, Ms) :- http_call(T, _, Host, _, Ms), Ms > 100.
+
+% --- 2. Медленные SQL-команды (по процедуре) ---
+slow_sql(T, Proc, Ms) :- sql_cmd(T, Proc, Ms, _), Ms > 10.
+
+% --- 3. Топ SQL по совокупному времени (агрегат по ключу proc) ---
+sql_total(Proc, TotalMs, N) :- sql_cmd(_, Proc, _, _),
+    sum(sql_cmd(_, Proc, Ms, _), Ms, TotalMs), count(sql_cmd(_, Proc, _, _), N).
+
+% --- 4. Загрузка потока: сколько SQL на поток ---
+thread_load(Thread, N) :- sql_cmd(_, _, _, Thread), count(sql_cmd(_, _, _, Thread), N).
+
+% --- 5. Молчание очереди: алерт начинается с "No processing" ---
+stalled_queue(Q, Reason, LastProcessed) :- queue_alert(_, Q, _, Reason, LastProcessed).
+
+% --- 6. Ошибки/фаталы не из тестовых записей ---
+real_error(T, Source) :- log_event(T, L, Source),
+    L != "Information", L != "Warning",
+    Source != "Rusal.Request.InboxExternalWorkerService.Program".
+
+% --- 7. HTTP-активность в момент алерта (джойн по окну ±120 с) ---
+alert_with_http(Q, AlertTs, Host, Ms) :-
+    queue_alert(AlertTs, Q, _, _, _),
+    http_call(HTs, _, Host, _, Ms),
+    After = HTs - AlertTs, After > -120, After < 120.
+
+?- slow_http(T, Host, Ms).
+?- sql_total(Proc, TotalMs, N).
+?- stalled_queue(Q, Reason, LastProcessed).
+?- real_error(T, Source).
+?- alert_with_http(Q, AlertTs, Host, Ms).

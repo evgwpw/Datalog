@@ -1,0 +1,43 @@
+% ============================================================
+%  Поиск мёртвого кода: reachability от точек входа по графу вызовов.
+%  Факты — как будто извлечены из AST/линкера.
+%  Разбор и запуск: docs/code-analysis-examples.md
+% ============================================================
+
+% --- Объявленные функции (домен) ---
+func(main).        func(on_click).    func(parse).       func(run).
+func(compute).     func(helper).      func(render).      func(validate).
+func(legacy_init). func(old_export).  func(old_helper).  func(format_legacy).
+
+% --- Точки входа: main + публичный обработчик события ---
+entry(main).
+entry(on_click).
+
+% --- Граф вызовов (живая часть) ---
+calls(main, parse).
+calls(main, run).
+calls(run, compute).
+calls(compute, helper).
+calls(compute, validate).
+calls(validate, compute).      % живой цикл (взаимная рекурсия, но достижим)
+calls(on_click, render).
+calls(render, helper).         % helper достижим из двух входов
+
+% --- Мёртвая часть ---
+% legacy_init: никто не вызывает, не точка входа        -> мёртв
+% old_export <-> old_helper: вызывают ДРУГ ДРУГА         -> мёртвый цикл
+calls(old_export, old_helper).
+calls(old_helper, old_export).
+% format_legacy: вызывается, НО только из мёртвого кода   -> тоже мёртв
+calls(old_helper, format_legacy).
+
+% --- Правила анализа ---
+reachable(F) :- entry(F).                          % точки входа достижимы
+reachable(G) :- reachable(F), calls(F, G).         % транзитивно по вызовам
+dead(F)      :- func(F), not reachable(F).         % объявлена, но недостижима
+
+% Попробуйте:
+%   datalog ask     examples/deadcode.dl "?- reachable(F)."
+%   datalog ask     examples/deadcode.dl "?- dead(F)."
+%   datalog explain examples/deadcode.dl "reachable(helper)."          % трасса от main
+%   datalog explain examples/deadcode.dl "reachable(format_legacy)."   % why-not: почему мёртв

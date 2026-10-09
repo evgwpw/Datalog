@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "status(active)",
+      "bindings": {
+        "S": "active"
+      }
+    }
+  ]
+}

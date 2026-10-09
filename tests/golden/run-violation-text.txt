@@ -1,0 +1,8 @@
+нарушение: :- path(a, c) — решений 1, порог 0
+Факты:
+  edge(a, b)
+  edge(b, c)
+  path(a, b)
+  path(a, c)
+  path(b, c)
+[exit 2]

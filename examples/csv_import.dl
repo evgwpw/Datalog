@@ -1,0 +1,31 @@
+% ============================================================
+%  Импорт фактов из CSV (директива @csv, roadmap P3/C1).
+%  Каждая строка данных файла становится фактом edge(<колонки>).
+%  Колонки типизируются автоматически: целое -> число, идентификатор
+%  (a, node1) -> константа, остальное -> строка в кавычках.
+%  `header` — пропустить первую строку с названиями колонок.
+% ============================================================
+
+@csv edge from "csv_edges.csv" header.
+@csv label from "csv_labels.csv" header.
+
+% Правила работают с импортированными фактами как с обычными.
+% Арность edge = 3 (три колонки CSV) — правила обязаны на это смотреть.
+path(X, Y) :- edge(X, Y, _).
+path(X, Z) :- path(X, Y), edge(Y, Z, _).
+
+% Сумма весов по импортированным данным: колонка weight — целые.
+total(S) :- sum(edge(X, Y, N), N, S).
+
+% Типизация колонок в csv_labels.csv: label «Alpha node» — строка (пробел),
+% «b» — константа, «42» — число. Разные типы спокойно уживаются в одном
+% предикате: унификация попарная, как у литеральных термов языка.
+node(X) :- edge(X, _, _).
+node(X) :- edge(_, X, _).
+
+% Попробуйте:
+%   datalog run     examples/csv_import.dl
+%   datalog ask     examples/csv_import.dl "?- path(a, X)."
+%   datalog ask     examples/csv_import.dl "?- total(S)."
+%   datalog ask     examples/csv_import.dl "?- label(a, L)."
+%   datalog check   examples/csv_import.dl

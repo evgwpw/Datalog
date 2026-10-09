@@ -1,0 +1,18 @@
+--filter применяется только к одиночному ask (--query/--query-file), не к --queries-file
+Использование:
+  datalog run <файл.dl ...| ->            вычислить модель, вывести факты
+  datalog ask <файл.dl ...| -> <запрос>   выполнить запрос
+  datalog ask <файл.dl> --query "?- p(X)."
+  datalog ask <файл.dl> --query-file <путь>
+  datalog ask <файл.dl> --queries-file <путь>
+  datalog explain <файл.dl ...| -> <факт> дерево вывода факта
+  datalog explain <файл.dl> --fact "p(a)."
+  datalog explain <файл.dl> --fact-file <путь>
+  datalog check <файл.dl ...| ->          только проверить (без вычисления)
+  datalog --repl [файл.dl ...]            интерактивный REPL
+Флаги: -q/--query <запрос>, --query-file <путь>, --queries-file <путь>,
+        --fact <факт>, --fact-file <путь>, --filter <спецификация>,
+        -f/--format text|json,
+        --max-facts N, --max-iterations N, --timeout-ms N, --stats, --gate
+См. datalog --help
+[exit 1]

@@ -1,0 +1,4 @@
+#label: first
+p(X)
+#label: second
+q(Y)

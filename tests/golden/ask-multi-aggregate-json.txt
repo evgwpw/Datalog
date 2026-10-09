@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "stat(hr, 2, 220)",
+      "bindings": {
+        "D": "hr",
+        "C": 2,
+        "S": 220
+      }
+    },
+    {
+      "atom": "stat(it, 2, 450)",
+      "bindings": {
+        "D": "it",
+        "C": 2,
+        "S": 450
+      }
+    }
+  ]
+}

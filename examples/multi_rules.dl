@@ -1,0 +1,15 @@
+% ============================================================
+%  Мульти-файловая загрузка (roadmap P3/C2), часть 2: ПРАВИЛА.
+%  Запуск: datalog run multi_facts.dl multi_rules.dl
+%  reach — транзитивное замыкание над edge из multi_facts.dl;
+%  same_color — соединение фактов из другого файла.
+% ============================================================
+
+reach(X, Y) :- edge(X, Y).
+reach(X, Z) :- reach(X, Y), edge(Y, Z).
+same_color(X, Y) :- color(X, C), color(Y, C), X != Y.
+
+% Попробуйте:
+%   datalog run   examples/multi_facts.dl examples/multi_rules.dl
+%   datalog ask   examples/multi_facts.dl examples/multi_rules.dl "?- reach(a, X)."
+%   datalog check examples/multi_facts.dl examples/multi_rules.dl

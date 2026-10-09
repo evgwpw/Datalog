@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "tree": {
+    "fact": "inactive_count(1)",
+    "rule": "inactive_count(1) :- count(inactive(X), 1).",
+    "children": [],
+    "aggregates": [
+      {
+        "kind": "count",
+        "atom": "inactive(X)",
+        "value": "1"
+      }
+    ],
+    "source": {
+      "file": "<tmpfile>",
+      "line": 8
+    }
+  }
+}

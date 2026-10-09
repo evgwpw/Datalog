@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "violations": [
+    {
+      "constraint": ":- path(a, c).",
+      "count": 1,
+      "limit": 0,
+      "witnesses": [
+        "path(a, c)"
+      ]
+    }
+  ]
+}
+[exit 2]

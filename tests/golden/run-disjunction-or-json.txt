@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "facts": [
+    "frFamily(\u0022node1\u0022)",
+    "frFamily(\u0022node2\u0022)",
+    "frFamily(\u0022node3\u0022)",
+    "frFamily(\u0022node4\u0022)",
+    "typeOf(\u0022node1\u0022, \u0022F-FR\u0022)",
+    "typeOf(\u0022node2\u0022, \u0022F-SFR\u0022)",
+    "typeOf(\u0022node3\u0022, \u0022F-LDM\u0022)",
+    "typeOf(\u0022node4\u0022, \u0022F-INT\u0022)",
+    "typeOf(\u0022node5\u0022, \u0022U-US\u0022)",
+    "typeOf(\u0022node6\u0022, \u0022U-UC\u0022)",
+    "urFamily(\u0022node5\u0022)",
+    "urFamily(\u0022node6\u0022)"
+  ]
+}

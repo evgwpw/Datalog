@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Ast.fs" />
+    <Compile Include="Csv.fs" />
+    <Compile Include="Parser.fs" />
+    <Compile Include="Unification.fs" />
+    <Compile Include="Checks.fs" />
+    <Compile Include="MagicSets.fs" />
+    <Compile Include="FactIndex.fs" />
+    <Compile Include="Store.fs" />
+    <Compile Include="Interp.fs" />
+    <Compile Include="Plan.fs" />
+    <Compile Include="Exec.fs" />
+    <Compile Include="Evaluator.fs" />
+    <Compile Include="Renderer.fs" />
+    <Compile Include="Cli.fs" />
+    <Compile Include="Repl.fs" />
+    <Compile Include="Mcp.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,26 @@
+# Сборка .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Результаты тестов / покрытия
+TestResults/
+*.trx
+coverage*.xml
+
+# Временные/рабочие файлы
+frag_*.txt
+scratch*.fsx
+test_out.txt
+test_run.log
+mcp_in.txt
+*.tmp
+
+# F# scripts
+# (примеры .fsx в репозитории допустимы — игнорируем только scratch-файлы выше)
+
+# ОС
+Thumbs.db
+.DS_Store

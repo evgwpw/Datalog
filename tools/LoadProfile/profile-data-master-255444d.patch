@@ -1,0 +1,219 @@
+diff --git a/src/Evaluator.fs b/src/Evaluator.fs
+index 6b28928..4d026a9 100644
+--- a/src/Evaluator.fs
++++ b/src/Evaluator.fs
+@@ -419,6 +419,8 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+         let hasBase = edb.IsSome
+         let baseCount = match edb with Some e -> e.Count | None -> 0
+         let baseHas (a: Atom) = match edb with Some e -> e.Contains a | None -> false
++        ProfData.Reset()
++        let tSetup = Diagnostics.Stopwatch.GetTimestamp()
+         let knownSet = Collections.Generic.HashSet<Atom>()
+         let fullIdx =
+             match edb with
+@@ -431,9 +433,17 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+                 for a in own do
+                     if not (e.Contains a) && knownSet.Add a then idx.Add a
+                 idx
++        ProfData.Setup <- Diagnostics.Stopwatch.GetTimestamp() - tSetup
+         let knownCount () = baseCount + knownSet.Count
+         let isKnown = fun (a: Atom) -> knownSet.Contains a || (hasBase && baseHas a)
+-        let tryAdd (a: Atom) = if hasBase && baseHas a then false else knownSet.Add a
++        let tryAdd0 (a: Atom) = if hasBase && baseHas a then false else knownSet.Add a
++        let tryAdd (a: Atom) =
++            if ProfData.On then
++                let t0 = Diagnostics.Stopwatch.GetTimestamp()
++                let r = tryAdd0 a
++                ProfData.TryAdd <- ProfData.TryAdd + (Diagnostics.Stopwatch.GetTimestamp() - t0)
++                r
++            else tryAdd0 a
+         // ВЫВЕДЕННЫЕ факты (всё, что knownSet принял сверх db.Facts) — итоговый
+         // Set строится как db.Facts + derived, а не пересобирается с нуля из knownSet.
+         let derived = ResizeArray<Atom>()
+@@ -461,9 +471,15 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+             freshBuf.Clear()
+             // Дедуп внутри пачки обеспечивает сам knownSet.Add (второй раз вернёт false).
+             produce (fun a -> if tryAdd a then freshBuf.Add a)
++            let t1 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+             for a in freshBuf do fullIdx.Add a
++            let t2 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+             derived.AddRange freshBuf
+-            List.ofSeq freshBuf
++            let r = List.ofSeq freshBuf
++            if ProfData.On then
++                ProfData.IdxAdd <- ProfData.IdxAdd + (t2 - t1)
++                ProfData.ListOf <- ProfData.ListOf + (Diagnostics.Stopwatch.GetTimestamp() - t2)
++            r
+         for (stratum, rules) in rulesByStratum do
+             if err.IsNone then
+                 // Предикаты текущего страта: только по ним бывают дельты.
+@@ -473,6 +489,7 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+                 // Дельта-позиции пересчитываются по переставленному телу
+                 // через карту old->new (та же цель читает дельту, что и раньше).
+                 // Инвариант semi-naive == naive валидирует перестановку.
++                let tR0 = Diagnostics.Stopwatch.GetTimestamp()
+                 let reorderedRules =
+                     rules |> List.map (fun r ->
+                         let body', mapping = reorderBody fullIdx r.Body
+@@ -485,6 +502,7 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+                                             mapping |> Map.tryFind i
+                                         | _ -> None)
+                         { r with Body = body' }, positions)
++                ProfData.Reorder <- ProfData.Reorder + (Diagnostics.Stopwatch.GetTimestamp() - tR0)
+                 let rr = Array.ofList reorderedRules
+                 // Скомпилированные планы (по одному на правило; null — правило вне
+                 // подмножества плана, его считает интерпретатор).
+@@ -554,7 +572,9 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+                 noteRound delta.Length
+                 // ДЕЛЬТА-ЦИКЛ: каждый раунд — только прирост.
+                 while err.IsNone && not delta.IsEmpty && guard () do
++                    let tD = Diagnostics.Stopwatch.GetTimestamp()
+                     let deltaIdx = indexOfSeq delta            // дельта мала → дёшево
++                    ProfData.DeltaIdx <- ProfData.DeltaIdx + (Diagnostics.Stopwatch.GetTimestamp() - tD)
+                     delta <-
+                         commit (fun sink ->
+                             for k in 0 .. rr.Length - 1 do
+@@ -574,7 +594,25 @@ let private materializeCore (edb: BaseEdb option) (own: Set<Atom>) (db: Database
+         | None ->
+             // db.Facts + только выведенные: пересборка 1,9 млн исходных фактов
+             // из knownSet стоила ~4,8 с, добавка ~0,5 млн выведенных — доли секунды.
++            let tF = Diagnostics.Stopwatch.GetTimestamp()
+             let facts = Seq.fold (fun acc a -> Set.add a acc) db.Facts derived
++            if ProfData.On then
++                let ms (t: int64) = float t * 1000.0 / float Diagnostics.Stopwatch.Frequency
++                let tot = float sw.ElapsedMilliseconds
++                let row (name: string) (t: int64) = eprintfn "  %-34s %8.0f мс  %5.1f %%" name (ms t) (ms t / tot * 100.0)
++                eprintfn "ПРОФИЛЬ ДАННЫХ: модель %.0f мс (без финальной сборки Set); Exec.run %d голов, %d поисков бакета" tot ProfData.Heads ProfData.Lookups
++                row "setup (knownSet+индекс EDB)" ProfData.Setup
++                row "reorderBody" ProfData.Reorder
++                row "Exec.run целиком" ProfData.Run
++                row "  из них buildHead" ProfData.Head
++                row "  из них knownSet (tryAdd)" ProfData.TryAdd
++                row "  из них поиск бакета" ProfData.Lookup
++                row "  из них постройка кол. словарей" ProfData.ColBuild
++                row "Index.Add свежих (commit)" ProfData.IdxAdd
++                row "  из них кол. словари" ProfData.IdxCols
++                row "indexOfSeq дельты" ProfData.DeltaIdx
++                row "List.ofSeq свежих" ProfData.ListOf
++            if ProfData.On then eprintfn "  %-34s %8.0f мс" "финальная сборка Set" (float (Diagnostics.Stopwatch.GetTimestamp() - tF) * 1000.0 / float Diagnostics.Stopwatch.Frequency)
+             let stats =
+                 { Strata = rulesByStratum.Length
+                   Iterations = iterations
+diff --git a/src/Exec.fs b/src/Exec.fs
+index e6a1a53..178de66 100644
+--- a/src/Exec.fs
++++ b/src/Exec.fs
+@@ -163,9 +163,12 @@ type private Runner(plan: RulePlan, fullIdx: Index, deltaIdx: Index, deltaPos: i
+                 colMaps.[pc] <- m
+             let ls = p.LookupSrcs.[chosen.[pc]]
+             let key = if ls.Slot >= 0 then slots.[ls.Slot] else ls.Const
+-            match m.TryGetValue key with
+-            | true, arr -> arr
+-            | _ -> null
++            let t0 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
++            let r = (match m.TryGetValue key with | true, arr -> arr | _ -> null)
++            if ProfData.On then
++                ProfData.Lookup <- ProfData.Lookup + (Diagnostics.Stopwatch.GetTimestamp() - t0)
++                ProfData.Lookups <- ProfData.Lookups + 1L
++            r
+         else srcAll.[pc]
+ 
+     /// Колонка бакета цели pc (после Source) — для Match.skip; -1, если читаем весь предикат.
+@@ -294,11 +297,15 @@ type private Runner(plan: RulePlan, fullIdx: Index, deltaIdx: Index, deltaPos: i
+ 
+ /// Собрать голову из слотов (applyToAtom интерпретатора: те же термы, тот же порядок).
+ let private buildHead (plan: RulePlan) (slots: Term[]) : Atom =
++    let t0 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+     let hs = plan.HeadSrc
+     let mutable l = []
+     for k = hs.Length - 1 downto 0 do
+         let s = hs.[k]
+         l <- (if s.Slot >= 0 then slots.[s.Slot] else s.Const) :: l
++    if ProfData.On then
++        ProfData.Head <- ProfData.Head + (Diagnostics.Stopwatch.GetTimestamp() - t0)
++        ProfData.Heads <- ProfData.Heads + 1L
+     { Predicate = plan.Head.Value.Predicate; Terms = l }
+ 
+ /// Прогон плана правила: каждая полная подстановка -> голова -> sink. deltaPos —
+@@ -311,7 +318,9 @@ let internal run (plan: RulePlan) (fullIdx: Index) (deltaIdx: Index) (deltaPos:
+         Interp.evalBodyIter fullIdx deltaIdx deltaPos isKnown 0 plan.Body Map.empty
+             (fun s -> sink (applyToAtom s head))
+     else
++        let t0 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+         Runner(plan, fullIdx, deltaIdx, deltaPos, isKnown, fun slots -> sink (buildHead plan slots)).Step 0
++        if ProfData.On then ProfData.Run <- ProfData.Run + (Diagnostics.Stopwatch.GetTimestamp() - t0)
+ 
+ /// Прогон плана запроса/констрейнта (без головы): список подстановок в порядке обхода
+ /// (как Interp.evalBodyDelta): Map из переменных, связанных к концу тела.
+diff --git a/src/FactIndex.fs b/src/FactIndex.fs
+index 3f14d94..f944e2e 100644
+--- a/src/FactIndex.fs
++++ b/src/FactIndex.fs
+@@ -12,6 +12,29 @@ open System
+ open Datalog.Ast
+ open Datalog.Unification
+ 
++/// Счётчики профиля данных (`--profile-data`): тики Stopwatch по статьям вычисления модели.
++/// Только для замера (раздувает время на несколько процентов); обычный путь не затрагивается.
++type ProfData private () =
++    static member val On = false with get, set
++    static member val Head = 0L with get, set      // сборка головы из слотов (Exec.buildHead)
++    static member val Heads = 0L with get, set
++    static member val Lookup = 0L with get, set    // поиск бакета в колоночном словаре (Exec.Source)
++    static member val Lookups = 0L with get, set
++    static member val ColBuild = 0L with get, set  // ленивая постройка колоночного словаря
++    static member val Run = 0L with get, set       // Exec.run целиком (включая всё выше и tryAdd)
++    static member val TryAdd = 0L with get, set    // knownSet.Add (+ baseHas)
++    static member val IdxAdd = 0L with get, set    // Index.Add свежих фактов (полный индекс)
++    static member val IdxCols = 0L with get, set   // из них: обновление колоночных словарей
++    static member val DeltaIdx = 0L with get, set  // indexOfSeq дельты
++    static member val ListOf = 0L with get, set    // List.ofSeq freshBuf
++    static member val Setup = 0L with get, set     // начальный knownSet + индекс EDB
++    static member val Reorder = 0L with get, set
++    static member Reset() =
++        ProfData.Head <- 0L; ProfData.Heads <- 0L; ProfData.Lookup <- 0L; ProfData.Lookups <- 0L
++        ProfData.ColBuild <- 0L; ProfData.Run <- 0L; ProfData.TryAdd <- 0L; ProfData.IdxAdd <- 0L
++        ProfData.IdxCols <- 0L; ProfData.DeltaIdx <- 0L; ProfData.ListOf <- 0L; ProfData.Setup <- 0L
++        ProfData.Reorder <- 0L
++
+ /// Индекс фактов по (предикат, арность) — это и есть «join»:
+ /// перебираем только факты нужного предиката, а не всё подряд.
+ /// Мутабельный (Dictionary + ResizeArray): добавление O(1) амортизированно,
+@@ -75,9 +98,11 @@ type internal Index(parents: Index list) =
+                 arr.Add a
+                 d.[key] <- arr
+         if cols.Count > 0 then
++            let t0 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+             for kv in cols do
+                 let struct (p, n, c) = kv.Key
+                 if n = a.Terms.Length && p = a.Predicate then addToCol c kv.Value a
++            if ProfData.On then ProfData.IdxCols <- ProfData.IdxCols + (Diagnostics.Stopwatch.GetTimestamp() - t0)
+     /// Факты по ключу (для join).
+     member _.TryFind(key: Name * int) : ResizeArray<Atom> option =
+         match d.TryGetValue key with
+@@ -105,9 +130,11 @@ type internal Index(parents: Index list) =
+             | true, m -> m
+             | false, _ ->
+                 let m = Collections.Generic.Dictionary<Term, ResizeArray<Atom>>()
++                let t0 = if ProfData.On then Diagnostics.Stopwatch.GetTimestamp() else 0L
+                 match d.TryGetValue((pred, arity)) with
+                 | true, arr -> for a in arr do addToCol col m a
+                 | _ -> ()
++                if ProfData.On then ProfData.ColBuild <- ProfData.ColBuild + (Diagnostics.Stopwatch.GetTimestamp() - t0)
+                 cols.[ck] <- m
+                 m
+     /// Факты по ключу или null (TryFind без аллокации Option).
+diff --git a/src/Program.fs b/src/Program.fs
+index 4ff2146..ec99825 100644
+--- a/src/Program.fs
++++ b/src/Program.fs
+@@ -118,7 +118,8 @@ let private loadForRepl (paths: string list) : Database option =
+ let main argv0 =
+     // --profile-rules / --profile-gc (отладка): профиль правил / GC материализации в stderr;
+     // это не флаги команд, они снимаются здесь.
+-    let argv = argv0 |> Array.filter (fun a -> a <> "--profile-rules" && a <> "--profile-gc")
++    let argv = argv0 |> Array.filter (fun a -> a <> "--profile-rules" && a <> "--profile-gc" && a <> "--profile-data")
++    if argv0 |> Array.contains "--profile-data" then Datalog.FactIndex.ProfData.On <- true
+     if argv0 |> Array.contains "--profile-rules" then EngineSwitches.ProfileRules <- true
+     if argv0 |> Array.contains "--profile-gc" then EngineSwitches.ProfileGc <- true
+     // Определяем режим: MCP / BENCH / REPL / однострочный CLI.

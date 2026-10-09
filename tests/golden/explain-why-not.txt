@@ -1,0 +1,5 @@
+факт не найден в модели: path(d, a)
+почему не выводится:
+  path(X, Z) :- path(X, Y), edge(Y, Z) — стоп на edge(Y, a): ни один факт edge/2 не унифицируется с edge(Y, a)
+  path(X, Y) :- edge(X, Y) — стоп на edge(d, a): ни один факт edge/2 не унифицируется с edge(d, a)
+[exit 1]

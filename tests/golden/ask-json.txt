@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "path(a, b)",
+      "bindings": {
+        "Y": "b"
+      }
+    },
+    {
+      "atom": "path(a, c)",
+      "bindings": {
+        "Y": "c"
+      }
+    },
+    {
+      "atom": "path(a, d)",
+      "bindings": {
+        "Y": "d"
+      }
+    }
+  ]
+}

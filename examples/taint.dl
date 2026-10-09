@@ -1,0 +1,34 @@
+% ============================================================
+%  Taint-анализ на Datalog: source -> flow -> sink
+%  Факты извлечены (как будто) из AST программы.
+%  Разбор и запуск: docs/code-analysis-examples.md
+% ============================================================
+
+% --- Цепочка A (УЯЗВИМА): пользовательский ввод доходит до HTML ---
+source(req).             % req = request.getParameter("name")   <- источник
+flows(req, name).        % String name = req
+flows(name, greeting).   % greeting = "Hello, " + name
+flows(greeting, html).   % html = "<div>" + greeting + "</div>"
+sink(html).              % response.write(html)                 <- приёмник (XSS)
+
+% --- Цепочка B (БЕЗОПАСНА): ввод санируется до попадания в SQL ---
+source(login).           % login = request.getParameter("login")
+flows(login, esc).       % esc = escapeSql(login)
+sanitized(esc).          % <- санитайзер обрывает заражение
+flows(esc, query).       % query = "SELECT * WHERE u='" + esc + "'"
+sink(query).             % db.execute(query)                    <- приёмник (SQLi)
+
+% --- Приёмник C (БЕЗОПАСЕН): в него ничего заражённого не втекает ---
+flows(cfg, path).        % path из конфига (не из источника)
+sink(path).              % open(path)
+
+% --- Правила анализа ---
+tainted(X) :- source(X).                                    % источник заражён
+tainted(Y) :- tainted(X), flows(X, Y), not sanitized(Y).    % поток заражения, санитайзер рвёт
+vuln(S)    :- sink(S), tainted(S).                          % заражённый приёмник = уязвимость
+
+% Попробуйте:
+%   datalog run     examples/taint.dl
+%   datalog ask     examples/taint.dl "?- vuln(S)."
+%   datalog explain examples/taint.dl "vuln(html)."     % трасса source->sink
+%   datalog explain examples/taint.dl "vuln(query)."    % why-not: почему безопасно

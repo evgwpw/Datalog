@@ -1,0 +1,4 @@
+src,dst,weight
+a,b,10
+b,c,20
+a,c,30

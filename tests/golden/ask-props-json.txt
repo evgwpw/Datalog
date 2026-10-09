@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "answers": [
+    {
+      "atom": "flagcount(1)",
+      "bindings": {
+        "N": 1
+      }
+    }
+  ]
+}

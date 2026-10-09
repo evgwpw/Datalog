@@ -1,0 +1,4 @@
+inactive(charlie) :- person(charlie), not active(charlie).
+  % <tmpfile>:7
+  person(charlie)  % факт
+  не active(charlie) — подтверждено (факт отсутствует)

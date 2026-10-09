@@ -1,0 +1,2 @@
+Ошибка (csv): @csv edge from "data.csv": неожиданный UTF-16 BOM — сохраните CSV в UTF-8
+[exit 2]

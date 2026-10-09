@@ -1,0 +1,6 @@
+path(a, c) :- path(a, b), edge(b, c).
+  % <tmpfile>:4
+  path(a, b) :- edge(a, b).
+    % <tmpfile>:3
+    edge(a, b)  % факт
+  edge(b, c)  % факт

@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "tree": {
+    "fact": "inactive(charlie)",
+    "rule": "inactive(charlie) :- person(charlie), not active(charlie).",
+    "children": [
+      {
+        "fact": "person(charlie)",
+        "rule": null
+      }
+    ],
+    "negations": [
+      "active(charlie)"
+    ],
+    "source": {
+      "file": "<tmpfile>",
+      "line": 7
+    }
+  }
+}
