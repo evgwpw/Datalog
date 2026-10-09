@@ -1,2 +1,2 @@
-Ошибка (csv): @csv edge from "nope.csv": не удалось прочитать файл '<tmpcsv>\nope.csv': Could not find file '<tmpcsv>\nope.csv'.
+Ошибка (csv): @csv edge from "nope.csv": не удалось прочитать файл '<tmpcsv>/nope.csv': Could not find file '<tmpcsv>/nope.csv'.
 [exit 2]

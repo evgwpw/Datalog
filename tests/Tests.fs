@@ -2314,10 +2314,14 @@ let private assertGolden (name: string) (argv: string[]) : unit =
 /// Иначе эталоны недетерминированны между машинами.
 let private assertGoldenNormPath (name: string) (argv: string[]) : unit =
     let norm (s: string) =
-        Text.RegularExpressions.Regex.Replace(
-            s,
-            @"[A-Za-z]:\\[^""]*?datalog_csv_tests",
-            "<tmpcsv>")
+        let s =
+            Text.RegularExpressions.Regex.Replace(
+                s,
+                @"[A-Za-z]:\\[^""]*?datalog_csv_tests",
+                "<tmpcsv>")
+        // На Linux разделитель '/' — приводим оба варианта к '/', чтобы
+        // эталон был одинаковым на Windows и Linux.
+        s.Replace(@"<tmpcsv>\", "<tmpcsv>/")
     let path = IO.Path.Combine(goldenDir, name + ".txt")
     let code, out = Datalog.Cli.run argv
     let actual =
