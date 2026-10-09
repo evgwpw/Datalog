@@ -2317,11 +2317,11 @@ let private assertGoldenNormPath (name: string) (argv: string[]) : unit =
         let s =
             Text.RegularExpressions.Regex.Replace(
                 s,
-                @"[A-Za-z]:\\[^""]*?datalog_csv_tests",
+                @"(?:[A-Za-z]:\\|/)[^""]*?datalog_csv_tests",
                 "<tmpcsv>")
-        // На Linux разделитель '/' — приводим оба варианта к '/', чтобы
-        // эталон был одинаковым на Windows и Linux.
-        s.Replace(@"<tmpcsv>\", "<tmpcsv>/")
+        // Разделитель после плейсхолдера: '\\' (Windows, в JSON — двойной),
+        // '/' (Linux) — приводим к '/', чтобы эталон не зависел от платформы.
+        Text.RegularExpressions.Regex.Replace(s, @"<tmpcsv>[\\/]+", "<tmpcsv>/")
     let path = IO.Path.Combine(goldenDir, name + ".txt")
     let code, out = Datalog.Cli.run argv
     let actual =
@@ -3748,10 +3748,12 @@ edge(2, 3).
 """
 
     let tmpFile = IO.Path.GetTempFileName()
+    let tmpProgFile = IO.Path.GetTempFileName()
     try
         IO.File.WriteAllText(tmpFile, queries)
+        IO.File.WriteAllText(tmpProgFile, prog)
 
-        let result = Datalog.Cli.run [| "ask"; "-"; "--queries-file"; tmpFile; "-f"; "json" |]
+        let result = Datalog.Cli.run [| "ask"; tmpProgFile; "--queries-file"; tmpFile; "-f"; "json" |]
 
         // 1. Проверить код выхода 0 (успех)
         let code, output = result
@@ -3791,6 +3793,7 @@ edge(2, 3).
 
     finally
         IO.File.Delete(tmpFile)
+        IO.File.Delete(tmpProgFile)
 
 [<Fact>]
 let ``RQ-2: --queries-file JSON schema has per-query elapsedMs`` () =
